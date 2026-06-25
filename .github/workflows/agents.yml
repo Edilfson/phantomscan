@@ -1,0 +1,95 @@
+name: PhantomScan Agents
+
+# Botları geliştiren 4 agent. Her cron bir agent'a eşlenir. Agent, Claude Code ile
+# prompt'unu uygular, testleri çalıştırır ve kod/konfig değişikliğini repoya commit'ler
+# (sonraki bot çalışması güncel kodu kullanır = kendini geliştirme döngüsü).
+#
+# GEREKSİNİM (bir kez): repo Secrets'a CLAUDE_CODE_OAUTH_TOKEN ekle.
+#   Token üretmek (kendi PC'nde, Claude Code kuruluyken):  claude setup-token
+#   -> çıkan token'ı GitHub: Settings > Secrets and variables > Actions > New secret
+#   -> isim: CLAUDE_CODE_OAUTH_TOKEN   (API anahtarı DEĞİL — mevcut aboneliğini kullanır)
+# Token yoksa bu workflow atlanır; botlar yine de çalışır.
+
+on:
+  schedule:
+    - cron: "0 9,21 * * *"   # strategy_optimizer
+    - cron: "0 */4 * * *"    # reliability_engineer
+    - cron: "0 12 * * *"     # alpha_researcher
+    - cron: "0 * * * *"      # risk_overseer
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: "Çalıştırılacak agent"
+        required: true
+        default: strategy_optimizer
+        type: choice
+        options:
+          - strategy_optimizer
+          - reliability_engineer
+          - alpha_researcher
+          - risk_overseer
+
+concurrency:
+  group: phantomscan-agents
+  cancel-in-progress: false
+
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write          # kod değişikliklerini push'lamak için
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      - name: Veritabanını geri yükle (analiz için)
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: phantomscan-db-agent
+          restore-keys: |
+            phantomscan-db-
+
+      - name: Hangi agent?
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "0 9,21 * * *") A=strategy_optimizer ;;
+            "0 */4 * * *")  A=reliability_engineer ;;
+            "0 12 * * *")   A=alpha_researcher ;;
+            "0 * * * *")    A=risk_overseer ;;
+            *)              A="${{ github.event.inputs.agent }}" ;;
+          esac
+          [ -z "$A" ] && A=strategy_optimizer
+          echo "agent=$A" >> "$GITHUB_OUTPUT"
+          echo "Seçilen agent: $A"
+
+      - name: Claude Code kur
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Agent'ı çalıştır
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          A="${{ steps.pick.outputs.agent }}"
+          claude --permission-mode acceptEdits -p "agents/$A.md dosyasindaki talimatlari uygula. Sonra 'python -m pytest -q' calistir; testler gecmezse degisikligi geri al. Yaptigin degisikligi kisaca agents/journal/ altina yaz."
+
+      - name: Değişiklikleri commit'le
+        run: |
+          git config user.name "phantomscan-agent"
+          git config user.email "phantomscan-agent@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -m "agent: ${{ steps.pick.outputs.agent }} otomatik güncelleme"
+            git push
+          else
+            echo "Değişiklik yok."
+          fi

@@ -1,0 +1,50 @@
+name: PhantomScan Bots
+
+# Botları ~5 dakikada bir, her seferinde ~4.5 dk çalıştırır (paper-trading).
+# Veritabanı (data/) GitHub cache'inde çalışmalar arasında korunur.
+# Gereksinim: PUBLIC repo (sınırsız ücretsiz dakika). Claude/secret GEREKMEZ.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}        # elle de tetiklenebilir
+
+# Aynı anda tek çalışma — DB cache yarışını önler
+concurrency:
+  group: phantomscan-bots
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Bağımlılıklar
+        run: pip install -r requirements.txt
+
+      - name: Veritabanını cache'ten geri yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: phantomscan-db-${{ github.run_id }}
+          restore-keys: |
+            phantomscan-db-
+
+      - name: Botları ~4.5 dk çalıştır
+        env:
+          PYTHONUTF8: "1"
+        run: python -m src.runner --minutes 4.5
+
+      - name: Veritabanını cache'e kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: phantomscan-db-${{ github.run_id }}
