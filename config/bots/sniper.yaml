@@ -1,0 +1,30 @@
+# Sniper Bot — yeni çıkan coin'leri yakalar
+# Bu strateji parametrelerini Strategy Optimizer agent zamanla düzenleyebilir.
+enabled: true
+paused: false
+
+discovery:
+  max_pair_age_min: 180          # en fazla 3 saatlik pair'leri değerlendir
+  min_pair_age_min: 3            # 3 dk'dan genç pair'lere girme (ilk anlık manipülasyon)
+
+# rugcheck kalite eşikleri
+quality:
+  min_liquidity_usd: 15000
+  min_volume_h1_usd: 8000
+  min_holders: 50
+  require_mint_renounced: true   # mint authority renounce edilmiş olmalı
+  require_freeze_renounced: true
+  max_top10_holder_pct: 0.60     # ilk 10 cüzdan toplam arzın %60'ından fazlasını tutmamalı
+
+entry:
+  position_pct: 0.05             # giriş büyüklüğü = sermayenin %5'i
+
+# Çıkış stratejisi — kademeli kar-al. (mutable)
+exit:
+  take_profit_tiers:             # [çarpan, satılacak pozisyon oranı]
+    - [2.0, 0.40]
+    - [3.0, 0.30]
+    - [5.0, 0.20]
+    - [10.0, 0.10]
+  stop_loss_pct: 0.45            # -%45'te zararı kes
+  max_hold_hours: 24             # 24 saat sonra kalanı kapat

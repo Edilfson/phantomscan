@@ -1,0 +1,50 @@
+# PhantomScan — global ayarlar
+# Tüm fiyatlar/değerler USD cinsinden. Bu bir PAPER-TRADING simülasyonudur.
+
+starting_capital: 10000.0          # her bota verilen farazi sermaye (USD)
+
+# Veri kaynakları (hepsi ücretsiz, anahtarsız)
+data_sources:
+  dexscreener_base: "https://api.dexscreener.com"
+  jupiter_price_base: "https://api.jup.ag/price/v2"
+  solana_rpc: "https://api.mainnet-beta.solana.com"
+  request_timeout: 15            # saniye
+  cache_ttl: 20                  # saniye — rate-limit'e karşı yanıt cache süresi
+  max_requests_per_min: 250      # merkezi throttle (DexScreener ~300/dk serbest)
+  # SSL doğrulama. Kurumsal ağ TLS'i keser ve kök CA güvenilmiyorsa istekler
+  # başarısız olur. Üç seçenek (öncelik sırasıyla):
+  #   1. ca_bundle: IT'den aldığın şirket kök sertifikası (.pem/.crt) yolunu yaz
+  #      -> EN GÜVENLİ. Doğrulama açık kalır, sadece o CA'ya da güvenir.
+  #   2. verify_ssl: true + truststore -> Windows güven deposunu kullanır (CA orada
+  #      kuruluysa otomatik çalışır).
+  #   3. verify_ssl: false -> doğrulamayı tamamen kapatır (paper-sim için pratik,
+  #      güvenlik ödünü; kendi makinen, senin kararın).
+  verify_ssl: true
+  ca_bundle: ""        # örn: "C:/certs/sirket-root-ca.pem" (boşsa kullanılmaz)
+
+# Simüle yürütme modeli (paper_broker bunu kullanır) — sonuçları gerçekçi tutar
+execution:
+  base_slippage_pct: 0.01        # taban slippage
+  illiquid_slippage_pct: 0.07    # düşük likiditede ek slippage tavanı
+  illiquid_liquidity_usd: 30000  # bunun altı "düşük likidite" sayılır
+  swap_fee_pct: 0.003            # DEX swap ücreti (~%0.3)
+  network_fee_usd: 0.03          # Solana priority + network fee tahmini
+  failed_tx_probability: 0.04    # işlemlerin ~%4'ü zincirde başarısız olur (gas yanar)
+
+# Risk yönetimi (engine/risk.py + Risk Overseer agent)
+risk:
+  max_open_positions: 8          # bot başına eşzamanlı açık pozisyon
+  max_position_pct: 0.10         # tek pozisyona sermayenin maks %'si
+  max_total_exposure_pct: 0.60   # toplam açık exposure tavanı
+  max_drawdown_pct: 0.35         # bu drawdown aşılırsa Risk Overseer botu durdurur
+
+# Bot döngü aralıkları (saniye) — runner.py kullanır
+intervals:
+  sniper: 30
+  copytrader: 45
+  momentum: 60
+  snapshot: 120                  # portföy snapshot kayıt aralığı
+
+logging:
+  level: "INFO"
+  file: "data/phantomscan.log"

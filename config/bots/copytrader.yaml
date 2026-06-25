@@ -1,0 +1,20 @@
+# Copy-Trader Bot — büyük "smart money" cüzdanları kopyalar
+# Takip listesi config/wallets.yaml içinde. Strategy Optimizer/Alpha Researcher düzenleyebilir.
+enabled: true
+paused: false
+
+mirror:
+  scale_to_bankroll: true        # cüzdanın işlemini kendi sermayemize oranla
+  position_pct: 0.06             # her kopyalanan alım = sermayenin %6'sı
+  min_wallet_buy_usd: 500        # cüzdan bundan küçük alım yaptıysa kopyalama
+  max_token_age_min: 1440        # 24 saatten eski token alımlarını kopyalama (geç kalmış)
+
+quality:
+  min_liquidity_usd: 10000       # kopyalanan token yine de min likiditeyi geçmeli
+  require_mint_renounced: false  # smart money'e güven ama yine de logla
+
+exit:
+  follow_wallet_sell: true       # takip edilen cüzdan satınca biz de sat
+  stop_loss_pct: 0.40
+  take_profit_pct: 4.0           # cüzdan satmasa bile 4x'te kâr al
+  max_hold_hours: 48

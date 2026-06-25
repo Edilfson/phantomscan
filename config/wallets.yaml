@@ -1,0 +1,14 @@
+# Copy-Trader Bot'un takip edeceği "smart money" Solana cüzdanları.
+# NOT: Bunlar örnek/placeholder adreslerdir. Alpha Researcher agent gerçek
+# yüksek-performanslı cüzdanları araştırıp buraya ekleyecek/güncelleyecek.
+# Adresler base58 Solana public key formatında olmalı.
+
+tracked_wallets:
+  - address: "GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ"
+    label: "ornek-cuzdan-1"
+    notes: "placeholder — Alpha Researcher gerçek adresle değiştirecek"
+    enabled: false
+  - address: "DYw8jCTfwHNRJhhmFcbXvVDTqWMEVFBX6ZKUmG5CNSKK"
+    label: "ornek-cuzdan-2"
+    notes: "placeholder"
+    enabled: false

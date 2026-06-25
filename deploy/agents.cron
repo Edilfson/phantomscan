@@ -1,0 +1,26 @@
+# PhantomScan agent zamanlaması — VM'de crontab.
+# Kurulum:  crontab -e   ve aşağıdaki satırları ekle (yolları kendine göre düzelt).
+#
+# Gereksinim: Claude Code CLI ('claude') VM'de kurulu ve BİR KEZ giriş yapılmış olmalı.
+# API ANAHTARI GEREKMEZ — mevcut Claude aboneliğinle giriş yeterli:
+#     claude            # açılınca tarayıcıdan giriş yap (device-code), sonra çık
+# Her agent kendi prompt dosyasını uygular, değişikliği test edip agent_changes
+# tablosuna + journal'a yazar. Agent çalışmaları abonelik kotandan düşer.
+#
+# NOT: Agent çalıştırmak API kullanımı (ücret) tüketir. Sıklığı bütçene göre ayarla.
+
+PROJ=/opt/phantomscan
+# Agent çalışınca: prompt'u uygula, testten geçir, kod değiştiyse botları yeniden başlat.
+RESTART=sudo systemctl restart phantomscan
+
+# Strategy Optimizer — günde 2x (09:00, 21:00)
+0 9,21 * * *  cd $PROJ && claude --permission-mode acceptEdits -p "agents/strategy_optimizer.md talimatlarini uygula; sonra python -m pytest; .py degistiyse: sudo systemctl restart phantomscan" >> agents/journal/cron.log 2>&1
+
+# Reliability Engineer — her 4 saatte
+0 */4 * * *   cd $PROJ && claude --permission-mode acceptEdits -p "agents/reliability_engineer.md talimatlarini uygula; sonra python -m pytest; .py degistiyse: sudo systemctl restart phantomscan" >> agents/journal/cron.log 2>&1
+
+# Alpha Researcher — günde 1x (12:00)
+0 12 * * *    cd $PROJ && claude --permission-mode acceptEdits -p "agents/alpha_researcher.md talimatlarini uygula; sonra python -m pytest" >> agents/journal/cron.log 2>&1
+
+# Risk Overseer — saatlik
+0 * * * *     cd $PROJ && claude --permission-mode acceptEdits -p "agents/risk_overseer.md talimatlarini uygula" >> agents/journal/cron.log 2>&1

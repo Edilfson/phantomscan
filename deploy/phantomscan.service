@@ -1,0 +1,26 @@
+# systemd servisi — PhantomScan botlarını 7/24 çalıştırır.
+# Kurulum (VM'de):
+#   sudo cp deploy/phantomscan.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now phantomscan
+#   journalctl -u phantomscan -f        # canlı log
+#
+# WorkingDirectory ve User'ı kendi kurulumuna göre düzenle.
+
+[Unit]
+Description=PhantomScan paper-trading bots (7/24)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/phantomscan
+Environment=PYTHONUTF8=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/phantomscan/.venv/bin/python -m src.runner
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

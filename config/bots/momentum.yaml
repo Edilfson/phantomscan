@@ -1,0 +1,26 @@
+# Momentum Bot — hacim patlaması / teyitli kırılım yakalar
+# Strategy Optimizer agent bu parametreleri zamanla düzenleyebilir.
+enabled: true
+paused: false
+
+universe:
+  min_liquidity_usd: 40000       # momentum için daha sağlam likidite iste
+  max_pair_age_days: 30          # çok eski ve ölü tokenları dışla
+  min_volume_h24_usd: 50000
+
+signal:
+  min_volume_accel: 3.0          # h1 hacim, önceki saatlerin ort. min 3 katı olmalı
+  min_price_change_h1_pct: 0.08  # son 1 saatte en az +%8 kırılım
+  min_buy_sell_ratio: 1.4        # alış/satış işlem oranı > 1.4 (alıcı baskısı)
+  require_rising_holders: true
+
+entry:
+  position_pct: 0.07
+
+exit:
+  trailing_stop_pct: 0.18        # zirveden -%18 düşerse sat
+  take_profit_tiers:
+    - [2.0, 0.50]
+    - [3.5, 0.30]
+  hard_stop_loss_pct: 0.25
+  max_hold_hours: 12
