@@ -5,6 +5,8 @@ name: PhantomScan Bots
 # Gereksinim: PUBLIC repo (sınırsız ücretsiz dakika). Claude/secret GEREKMEZ.
 
 on:
+  push:
+    branches: [main]           # her push'ta da çalış (ilk başlatmayı tetikler)
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch: {}        # elle de tetiklenebilir
