@@ -1,19 +1,24 @@
 name: PhantomScan Bots
 
 # Botları ~5 dakikada bir, her seferinde ~4.5 dk çalıştırır (paper-trading).
+# Her çalışmada: durum raporu üretir -> Actions iş özeti + GitHub Pages web paneli.
 # Veritabanı (data/) GitHub cache'inde çalışmalar arasında korunur.
-# Gereksinim: PUBLIC repo (sınırsız ücretsiz dakika). Claude/secret GEREKMEZ.
+# Gereksinim: PUBLIC repo. Claude/secret GEREKMEZ.
 
 on:
   push:
-    branches: [main]           # her push'ta da çalış (ilk başlatmayı tetikler)
+    branches: [main]
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}        # elle de tetiklenebilir
+  workflow_dispatch: {}
 
-# Aynı anda tek çalışma — DB cache yarışını önler
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: phantomscan-bots
+  group: phantomscan
   cancel-in-progress: false
 
 jobs:
@@ -28,10 +33,10 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Bağımlılıklar
+      - name: Bagimliliklar
         run: pip install -r requirements.txt
 
-      - name: Veritabanını cache'ten geri yükle
+      - name: Veritabanini cache'ten geri yukle
         uses: actions/cache/restore@v4
         with:
           path: data
@@ -39,14 +44,37 @@ jobs:
           restore-keys: |
             phantomscan-db-
 
-      - name: Botları ~4.5 dk çalıştır
+      - name: Botlari calistir (~4.5 dk)
         env:
           PYTHONUTF8: "1"
         run: python -m src.runner --minutes 4.5
 
-      - name: Veritabanını cache'e kaydet
+      - name: Durum raporu uret (Actions ozetine yaz)
+        if: always()
+        env:
+          PYTHONUTF8: "1"
+        run: python -m src.report >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Veritabanini cache'e kaydet
         if: always()
         uses: actions/cache/save@v4
         with:
           path: data
           key: phantomscan-db-${{ github.run_id }}
+
+      - name: Web paneli (docs) yukle
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy-panel:
+    needs: trade
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages'e yayinla
+        id: deployment
+        uses: actions/deploy-pages@v4

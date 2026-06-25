@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.log
+.pytest_cache/
+proxy-ca.pem
+.claude/
+docs/
